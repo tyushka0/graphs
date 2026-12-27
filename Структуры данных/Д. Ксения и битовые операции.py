@@ -1,42 +1,38 @@
 import sys
-input = sys.stdin.readline
 
-n, m = map(int, input().split())
-N = 1 << n
+input = sys.stdin.buffer.readline
 
-a = list(map(int, input().split()))
-tree = [0] * N + a
+def main():
+    n, m = map(int, input().split())
+    size = 1 << n
+    tree = [0] * size + list(map(int, input().split()))
 
-# Построение дерева снизу вверх
-size = N // 2
-use_or = True
+    start = size >> 1
+    while start:
+        for i in range(start, start << 1):
+            tree[i] = tree[i << 1] | tree[i << 1 | 1]
+        start >>= 1
+        if start:
+            for i in range(start, start << 1):
+                tree[i] = tree[i << 1] ^ tree[i << 1 | 1]
+            start >>= 1
 
-while size > 0:
-    for i in range(size, 2 * size):
-        if use_or:
-            tree[i] = tree[2*i] | tree[2*i+1]
-        else:
-            tree[i] = tree[2*i] ^ tree[2*i+1]
-    use_or = not use_or
-    size //= 2
+    ans = []
+    for _ in range(m):
+        p, b = map(int, input().split())
+        i = size + p - 1
+        tree[i] = b
 
-ans = []
+        while i > 1:
+            i >>= 1
+            tree[i] = tree[i << 1] | tree[i << 1 | 1]
+            if i == 1:
+                break
+            i >>= 1
+            tree[i] = tree[i << 1] ^ tree[i << 1 | 1]
 
-for _ in range(m):
-    p, b = map(int, input().split())
-    i = N + p - 1
-    tree[i] = b
-    i //= 2
-    use_or = True
+        ans.append(str(tree[1]))
 
-    while i > 0:
-        if use_or:
-            tree[i] = tree[2*i] | tree[2*i+1]
-        else:
-            tree[i] = tree[2*i] ^ tree[2*i+1]
-        use_or = not use_or
-        i //= 2
+    sys.stdout.write("\n".join(ans))
 
-    ans.append(str(tree[1]))
-
-print('\n'.join(ans))
+main()
