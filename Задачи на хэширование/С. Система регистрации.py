@@ -1,16 +1,17 @@
 import sys
 
 input = sys.stdin.readline
-
 n = int(input())
 users = {}
+ans = []
 
 for _ in range(n):
     name = input().strip()
-
     if name not in users:
         users[name] = 1
-        print("ХОРОШО")
+        ans.append("OK")
     else:
-        print(name + str(users[name]))
+        ans.append(name + str(users[name]))
         users[name] += 1
+
+sys.stdout.write("\n".join(ans))
