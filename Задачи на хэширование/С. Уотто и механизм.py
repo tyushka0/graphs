@@ -1,6 +1,6 @@
 import sys
 
-input = sys.stdin.readline
+input = sys.stdin.buffer.readline
 
 MOD1 = 10 ** 9 + 7
 MOD2 = 10 ** 9 + 9
@@ -12,7 +12,7 @@ def get_hash(s):
     h2 = 0
 
     for c in reversed(s):
-        x = ord(c) - 96
+        x = c - 96
 
         h1 = (h1 * P + x) % MOD1
         h2 = (h2 * P + x) % MOD2
@@ -28,7 +28,7 @@ def check(s):
     length = len(s)
 
     for c in s:
-        old = ord(c) - 96
+        old = c - 96
 
         for new in (1, 2, 3):
             if old == new:
@@ -51,8 +51,6 @@ def check(s):
 n, m = map(int, input().split())
 
 hashes = set()
-
-# Сохраняем хеши исходных строк
 for _ in range(n):
     s = input().strip()
 
@@ -60,11 +58,12 @@ for _ in range(n):
 
     hashes.add((len(s), h1, h2))
 
-# Обрабатываем запросы
+ans = []
 for _ in range(m):
     s = input().strip()
 
     if check(s):
-        print("ДА")
+        ans.append("YES")
     else:
-        print("НЕТ")
+        ans.append("NO")
+sys.stdout.write("\n".join(ans))
