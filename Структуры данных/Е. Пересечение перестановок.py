@@ -1,99 +1,164 @@
 import sys
-
+from operator import add
 input = sys.stdin.buffer.readline
 
-n, m = map(int, input().split())
-a = list(map(int, input().split()))
-b = list(map(int, input().split()))
+def main():
+    n,m=map(int,input().split())
+    a=list(map(int,input().split()))
+    pos=[0]*(n+1)
+    for i,x in enumerate(a):
+        pos[x]=i
+    b=[pos[x] for x in map(int,input().split())]
+    inv=[0]*n
+    for i,x in enumerate(b):
+        inv[x]=i
+    
+    B=64
+    k=(n+B-1)//B
+    t=[[0]*(k+1) for _ in range(k+1)]
+    
+    for i, x in enumerate(b):
+        row = t[i // B + 1]
+        j = x // B + 1
+        while j <= k:
+            row[j] += 1
+            j += j & -j
 
-pos = [0] * (n + 1)
+    for i in range(1, k + 1):
+        p = i + (i & -i)
+        if p <= k:
+            t[p] = list(map(add, t[p], t[i]))
 
-for i, x in enumerate(a):
-    pos[x] = i
+    up=[[] for _ in range(k+1)]
+    down=[[] for _ in range(k+1)]
+    for i in range(1,k+1):
+        j=i
+        while j<=k:
+            up[i].append(j)
+            j+=j&-j
+        j=i
+        while j:
+            down[i].append(j)
+            j-=j&-j
 
-b = [pos[x] for x in b]
+    def change(y1,y2,x1,x2):
+        u=up[y1]
+        v=up[y2]
+        p=up[x1]
+        q=up[x2]
+        i=len(u)-1
+        j=len(v)-1
+        while i>=0 and j>=0 and u[i]==v[j]:
+            i-=1
+            j-=1
+        z=len(p)-1
+        w=len(q)-1
+        while z>=0 and w>=0 and p[z]==q[w]:
+            z-=1
+            w-=1
+        p=p[:z+1]
+        q=q[:w+1]
+        for y in u[:i+1]:
+            row=t[y]
+            for x in p: row[x]-=1
+            for x in q: row[x]+=1
+        for y in v[:j+1]:
+            row=t[y]
+            for x in p: row[x]+=1
+            for x in q: row[x]-=1
 
-B = 128
-k = (n + B - 1) // B
+    def rect(y1,y2,x1,x2):
+        u=down[y2]
+        v=down[y1]
+        p=down[x2]
+        q=down[x1]
+        i=len(u)-1
+        j=len(v)-1
+        while i>=0 and j>=0 and u[i]==v[j]:
+            i-=1
+            j-=1
+        z=len(p)-1
+        w=len(q)-1
+        while z>=0 and w>=0 and p[z]==q[w]:
+            z-=1
+            w-=1
+        p=p[:z+1]
+        q=q[:w+1]
+        ans=0
+        for y in u[:i+1]:
+            row=t[y]
+            for x in p: ans+=row[x]
+            for x in q: ans-=row[x]
+        for y in v[:j+1]:
+            row=t[y]
+            for x in p: ans-=row[x]
+            for x in q: ans+=row[x]
+        return ans
 
-tree = [0] * (k + 1)
-
-
-def update(i, mask):
-    while i <= k:
-        tree[i] ^= mask
-        i += i & -i
-
-
-def prefix(i):
-    res = 0
-    while i:
-        res ^= tree[i]
-        i -= i & -i
-    return res
-
-
-# Построение дерева
-for i in range(k):
-    mask = 0
-
-    for j in range(i * B, min(n, (i + 1) * B)):
-        mask |= 1 << b[j]
-
-    update(i + 1, mask)
-
-
-ans = []
-
-for _ in range(m):
-    q = list(map(int, input().split()))
-
-    if q[0] == 1:
-        _, la, ra, lb, rb = q
-
-        la -= 1
-        lb -= 1
-
-        l = (lb + B - 1) // B
-        r = rb // B
-
-        cnt = 0
-
-        if l >= r:
-            for i in range(lb, rb):
-                cnt += la <= b[i] < ra
+    out=[]
+    for _ in range(m):
+        q=list(map(int,input().split()))
+        if q[0]==2:
+            _,i,j=q
+            i-=1;j-=1
+            x,y=b[i],b[j]
+            if i//B!=j//B and x//B!=y//B:
+                change(i//B+1,j//B+1,x//B+1,y//B+1)
+            b[i],b[j]=y,x
+            inv[x],inv[y]=j,i
         else:
-            # Левый неполный блок
-            for i in range(lb, l * B):
-                cnt += la <= b[i] < ra
+            _,lx,rx,ly,ry=q
+            lx-=1;ly-=1
+            ans = 0
+            if rx - lx <= 64:
+                for y in inv[lx:rx]:
+                    if ly <= y < ry:
+                        ans += 1
+            elif ry - ly <= 64:
+                for x in b[ly:ry]:
+                    if lx <= x < rx:
+                        ans += 1
+            else:
+                xl, xr = (lx + 32) >> 6, (rx + 32) >> 6
+                yl, yr = (ly + 32) >> 6, (ry + 32) >> 6
+                ans = rect(yl, yr, xl, xr)
+                left, right = xl << 6, xr << 6
+                lo, hi = yl << 6, yr << 6
 
-            # Правый неполный блок
-            for i in range(r * B, rb):
-                cnt += la <= b[i] < ra
+                if lx < left:
+                    for y in inv[lx:left]:
+                        if lo <= y < hi:
+                            ans += 1
+                else:
+                    for y in inv[left:lx]:
+                        if lo <= y < hi:
+                            ans -= 1
+                if rx > right:
+                    for y in inv[right:rx]:
+                        if lo <= y < hi:
+                            ans += 1
+                else:
+                    for y in inv[rx:right]:
+                        if lo <= y < hi:
+                            ans -= 1
 
-            # Полные блоки
-            mask = prefix(r) ^ prefix(l)
-            mask = (mask >> la) & ((1 << (ra - la)) - 1)
+                if ly < lo:
+                    for x in b[ly:lo]:
+                        if lx <= x < rx:
+                            ans += 1
+                else:
+                    for x in b[lo:ly]:
+                        if lx <= x < rx:
+                            ans -= 1
+                if ry > hi:
+                    for x in b[hi:ry]:
+                        if lx <= x < rx:
+                            ans += 1
+                else:
+                    for x in b[ry:hi]:
+                        if lx <= x < rx:
+                            ans -= 1
+            out.append(str(ans))
+    sys.stdout.write("\n".join(out))
 
-            cnt += mask.bit_count()
-
-        ans.append(str(cnt))
-
-    else:
-        _, x, y = q
-
-        x -= 1
-        y -= 1
-
-        bx = x // B
-        by = y // B
-
-        if bx != by:
-            mask = (1 << b[x]) | (1 << b[y])
-
-            update(bx + 1, mask)
-            update(by + 1, mask)
-
-        b[x], b[y] = b[y], b[x]
-
-sys.stdout.write('\n'.join(ans))
+main()
